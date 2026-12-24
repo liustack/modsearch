@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.10.19 - 2026-12-25
+
+- Parallel joins as a keyless search engine (#61). It needs no key and no signup, and works from VPN and proxy exits that Firecrawl's keyless tier turns away. It sits second in the search chain, right behind Firecrawl: on a keyless comparison of 24 queries it put the authoritative page first most often (MRR 0.94, against 0.90 for Firecrawl and for Keenable) and answered in a median 1.6 seconds. The search order is now Firecrawl, Parallel, Keenable, You.com, agy, Tavily, Exa. Page fetch is unchanged, since Parallel searches only.
+- A Parallel key is optional and raises its limits: `modsearch config set parallel.apiKey <key>`, or `PARALLEL_API_KEY`. Comma-separated keys rotate like the other engines. `modsearch doctor` reports Parallel, and the DeepSeek Harness settings card lists it with its key field.
+- When Firecrawl refuses a keyless call from a proxy or runs out of its keyless allowance, the message now names engines that fit the job: Parallel or Keenable for search, Keenable for page fetch. It used to suggest You.com, which cannot read pages.
+
 ## 5.10.18 - 2026-12-25
 
 - Exa now moves on to your next API key when the current account is out of credits (#59). Exa answers a spent balance with HTTP 402 and "You have exceeded your credits limit", which modsearch did not recognize, so a comma-separated `exa.apiKey` list stopped at the first key and every later run tried the spent key again. The 402 is now read as a spent balance: the next key is tried, and the spent one is cooled down so later runs skip it.
