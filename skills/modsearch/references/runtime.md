@@ -10,7 +10,7 @@ shell syntax.
 
 ## Pinned version
 
-- Pinned CLI version: 5.10.18
+- Pinned CLI version: 5.10.19
 - npm package: `@liustack/modsearch`
 - CLI binary name: `modsearch`
 
