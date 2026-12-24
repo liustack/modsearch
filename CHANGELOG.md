@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.10.18 - 2026-12-25
+
+- Exa now moves on to your next API key when the current account is out of credits (#59). Exa answers a spent balance with HTTP 402 and "You have exceeded your credits limit", which modsearch did not recognize, so a comma-separated `exa.apiKey` list stopped at the first key and every later run tried the spent key again. The 402 is now read as a spent balance: the next key is tried, and the spent one is cooled down so later runs skip it.
+
 ## 5.10.17 - 2026-11-26
 
 - Page fetch can now lead with its own engine (#58). There was one engine preference, `engine`, and it only steered page fetch when that engine could read pages, so choosing a search-only engine such as Tavily left page fetch on the built-in order with Firecrawl first. The new `fetchEngine` setting picks the engine that reads pages first: `modsearch config set fetchEngine keenable`. It takes `firecrawl`, `keenable`, `antigravity-cli`, or `local`, and refuses an engine that cannot read pages. Left empty, page fetch follows `engine` as before. `doctor` shows it on a `fetch engine:` line and `config show` lists it. Choosing Firecrawl or Keenable here in your own config counts as consent to its keyless fetch, the same as choosing it as `engine`. A project `.modsearch/config.json` may set it too, but there it does not count as that consent.
