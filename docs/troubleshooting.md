@@ -23,7 +23,7 @@ Every engine for the web source failed.
   - firecrawl: ...
 ```
 
-Firecrawl, Keenable, and You.com all search through keyless endpoints, so a bare installation has an engine. This message now means every candidate failed at runtime. Read the attempt lines for the actual causes, commonly no network, a timeout, exhausted anonymous daily limits, Keenable's hourly keyless pool running out, You.com's daily keyless allowance running out, or a configured engine's quota.
+Firecrawl, Parallel, Keenable, and You.com all search through keyless endpoints, so a bare installation has an engine. This message now means every candidate failed at runtime. Read the attempt lines for the actual causes, commonly no network, a timeout, exhausted anonymous daily limits, Parallel's keyless rate limit, Keenable's hourly keyless pool running out, You.com's daily keyless allowance running out, or a configured engine's quota.
 
 ```bash
 curl -fsSL https://antigravity.google/cli/install.sh | bash && agy   # then sign in
@@ -32,6 +32,7 @@ modsearch config set tavily.apiKey <key>
 modsearch config set exa.apiKey <key>
 modsearch config set firecrawl.apiKey <key>
 modsearch config set keenable.apiKey <key>
+modsearch config set parallel.apiKey <key>
 ```
 
 Page fetch (`-u`) still ends at the built-in local engine when cloud engines fail.
@@ -40,12 +41,12 @@ Page fetch (`-u`) still ends at the built-in local engine when cloud engines fai
 
 ```
 firecrawl request failed: fetch failed; cause: getaddrinfo EAI_AGAIN api.firecrawl.dev
-firecrawl does not allow keyless use from a proxy or VPN exit IP. Set a free key: modsearch config set firecrawl.apiKey <key>, or use keenable or youcom.
+firecrawl does not allow keyless use from a proxy or VPN exit IP. Set a free key: modsearch config set firecrawl.apiKey <key>, or use another engine (parallel or keenable for search, keenable for page fetch).
 ```
 
 modsearch reads `http_proxy` / `https_proxy` / `no_proxy` (either case) for every engine API call and for page fetch, with no extra Node flag. The proxy has to be in the environment of the process that starts modsearch. A harness launched by a service manager, not a login shell, often lacks it, and then the attempt lines show a DNS or connection cause such as `EAI_AGAIN`, `ENOTFOUND`, or `ECONNREFUSED`. Export the variables where the harness starts, or in its service unit. Versions before 5.10.12 honored the proxy only for page fetch, so search failed on every engine with a bare `fetch failed`.
 
-Firecrawl refuses keyless calls from IPs it reads as a VPN or a proxy. Waiting does not help: configure a free Firecrawl key, or let Keenable and You.com answer (they come next in the chain without any change).
+Firecrawl refuses keyless calls from IPs it reads as a VPN or a proxy. Waiting does not help: configure a free Firecrawl key, or let the next engines answer without any change: Parallel and Keenable (then You.com) for search, Keenable for page fetch.
 
 ## Quota exhausted
 
@@ -56,7 +57,7 @@ Individual quota reached. Please upgrade your subscription ... Resets in 94h19m9
 agy's free tier is one weekly grant shared by the Antigravity desktop app, the CLI, and the SDK, and parallel subagents drain it faster. Three ways out:
 
 - Wait for the reset named in the message.
-- Add a keyed search engine (Tavily, Exa, Firecrawl, or Keenable). You.com has no key to add. Search then falls through to it automatically, with no further action from you.
+- Add a keyed search engine (Tavily, Exa, Firecrawl, Parallel, or Keenable). You.com has no key to add. Search then falls through to it automatically, with no further action from you.
 - With cooldown on (the default), agy is remembered as spent and moved to the back of the chain until it resets, so later runs fail over first. See "An engine keeps getting skipped" below.
 
 ## agy not available in your location
@@ -101,10 +102,35 @@ The current budget is spent. For Firecrawl this can be an anonymous daily allowa
 ## Firecrawl keyless allowance used up
 
 ```
-firecrawl's keyless allowance for this IP is used up. Resets in 23h48m52s. Set a free key: modsearch config set firecrawl.apiKey <key>, or use keenable or youcom.
+firecrawl's keyless allowance for this IP is used up. Resets in 23h48m52s. Set a free key: modsearch config set firecrawl.apiKey <key>, or use another engine (parallel or keenable for search, keenable for page fetch).
 ```
 
-With no key, Firecrawl grants each IP a small daily allowance, shared by everyone on that IP. Once it is spent, Firecrawl says how long until it comes back, and with cooldown on modsearch moves Firecrawl to the back of the chain until then, so later runs go straight to Keenable instead of being refused first. Search and page fetch keep working. For your own allowance, set a free key from https://firecrawl.dev.
+With no key, Firecrawl grants each IP a small daily allowance, shared by everyone on that IP. Once it is spent, Firecrawl says how long until it comes back, and with cooldown on modsearch moves Firecrawl to the back of the chain until then, so later runs go straight to the next engine instead of being refused first: Parallel for search, Keenable for page fetch. Search and page fetch keep working. For your own allowance, set a free key from https://firecrawl.dev.
+
+## Parallel keyless rate limit used up
+
+```
+parallel's keyless rate limit for this IP is used up. Set a key for higher limits: modsearch config set parallel.apiKey <key> (https://platform.parallel.ai)
+parallel's keyless rate limit for this IP is used up. Resets in 30m0s. Set a key for higher limits: ...
+```
+
+With no key, Parallel serves searches at lower rate limits that everyone on your IP shares (an office, a VPN exit, a cloud host). The next search engine in the chain picks up the work on its own. The second form appears when Parallel says to wait a minute or more, and with cooldown on Parallel is moved to the back of the chain until then. For higher limits, set a key from https://platform.parallel.ai.
+
+```bash
+modsearch config set parallel.apiKey <key>
+# or: export PARALLEL_API_KEY=<key>
+```
+
+## Parallel key and request errors
+
+```
+parallel is out of credits (HTTP 402). ... Add credit at https://platform.parallel.ai, or search with another engine.
+parallel rejected the API key (401). Fix it: modsearch config set parallel.apiKey <key> (...)
+parallel refused the search: ...
+parallel returned <status> <statusText>. <body>
+```
+
+The first two need a configured key. Out of credits means the account behind the key has nothing left: add credit, or search with another engine. A rejected key (401, 403, or 429) is wrong, revoked, or rate-limited: set a valid one. With several keys configured, either failure rotates to the next key first. `refused the search` carries the reason Parallel's server gave, and the last line is any other HTTP failure.
 
 ## Keenable keyless pool used up for the hour
 

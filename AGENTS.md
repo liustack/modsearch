@@ -41,6 +41,7 @@ src/
     ├── firecrawl.ts    # Firecrawl API: search + fetch
     ├── keenable.ts     # Keenable API: search + fetch, keyless by default
     ├── youcom.ts       # You.com API: search, keyless
+    ├── parallel.ts     # Parallel MCP: search, keyless
     ├── grok.ts         # Grok Build: X
     └── httpFetch.ts    # direct HTTP fetch, no dependencies
 

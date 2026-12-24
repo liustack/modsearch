@@ -16,11 +16,11 @@ read_when:
 - `modsearch config set <engine>.apiKey` 不带值时弹出不回显的输入提示（管道喂一行也行），key 不进 argv、不进 shell 历史、不进 agent 对话的落盘记录。
 - `config show` 可以放心贴进 issue：key 在自己的字段里打码，同时从视图的每一个字符串里洗掉，URL 里的凭据用真实 URL 解析器打码，token 形状的字符串（`sk-...`、`api_key=...`）即使没人声明它是 key 也会被移除。唯一的诚实边界：一个没有可识别形状、只存在于非密钥字段里的秘密（比如贴进 `model` 的裸 token）无法与普通数据区分，所以不要把秘密存进 `apiKey` 以外的字段。
 - 引用外部文本的错误信息（网关错误体、子进程 stderr）在到达终端、JSON 输出的 `attempts` 与 `warnings`、冷却状态文件之前，都先经过统一脱敏器。
-- 没有 keychain 或凭据管理器集成，也没有静态加密：保护手段就是文件权限加上述输出边界。环境变量（`TAVILY_API_KEY`、`EXA_API_KEY`、`FIRECRAWL_API_KEY`、`KEENABLE_API_KEY`）可替代文件，且永远不落盘。You.com 搜索根本不用 key，所以没有任何属于你的凭据会为它存下来。
+- 没有 keychain 或凭据管理器集成，也没有静态加密：保护手段就是文件权限加上述输出边界。环境变量（`TAVILY_API_KEY`、`EXA_API_KEY`、`FIRECRAWL_API_KEY`、`KEENABLE_API_KEY`、`PARALLEL_API_KEY`）可替代文件，且永远不落盘。You.com 搜索根本不用 key，所以没有任何属于你的凭据会为它存下来。
 
 ## HTTP 引擎的出站主机
 
-HTTP 搜索引擎只访问各自的官方主机（除非用 `baseURL` 覆盖）：`api.tavily.com`、`api.exa.ai`、`api.firecrawl.dev`、`api.keenable.ai`、`api.you.com`。You.com 引擎把搜索词发往 `api.you.com`，不带 key 也不需要账号。它没有 `baseURL` 设置。
+HTTP 搜索引擎只访问各自的官方主机（除非用 `baseURL` 覆盖）：`api.tavily.com`、`api.exa.ai`、`api.firecrawl.dev`、`api.keenable.ai`、`api.you.com`、`mcp.parallel.ai`。You.com 引擎把搜索词发往 `api.you.com`，不带 key 也不需要账号。它没有 `baseURL` 设置。Parallel 引擎把搜索词发往 `mcp.parallel.ai`，没配 key 就不带 key，并且从不发送 Parallel 的可选字段 `session_id` 和 `client_model`。
 
 ## 本地抓取器的 SSRF 防护
 

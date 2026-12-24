@@ -10,22 +10,22 @@ Three jobs, called roles. Each role has engines that can do it:
 
 | Job | Engines | Configurable? |
 | :-- | :-- | :-- |
-| search the public web | `firecrawl`, `keenable`, `youcom`, `antigravity-cli`, `tavily`, `exa` | preferred engine plus per-engine participation |
+| search the public web | `firecrawl`, `parallel`, `keenable`, `youcom`, `antigravity-cli`, `tavily`, `exa` | preferred engine plus per-engine participation |
 | read one URL | `fetchEngine`, or else the preferred engine if it can fetch, then `firecrawl`, `keenable`, `antigravity-cli`, `local` | page-fetch engine plus per-engine participation |
 | search X (Twitter) | `grok-cli` | per-engine participation |
 
-The search order is fixed at `firecrawl` then `keenable` then `youcom` then `antigravity-cli` then `tavily` then `exa`, and fetch is `firecrawl` then `keenable` then `antigravity-cli` then `local`. Every engine participates by default. `engines.<name>.enabled: false` filters one out, availability filters what remains, and quota cooldown reorders the ready chain (see below). Firecrawl leads both chains because its keyless tier works on a bare machine, no signup, no key. Keenable comes second in both chains for the same reason, so a bare machine still has a keyless fallback when Firecrawl's allowance runs out. You.com comes third: a smaller keyless pool (100 searches a day per IP) for when both run dry on a busy IP.
+The search order is fixed at `firecrawl` then `parallel` then `keenable` then `youcom` then `antigravity-cli` then `tavily` then `exa`, and fetch is `firecrawl` then `keenable` then `antigravity-cli` then `local`. Every engine participates by default. `engines.<name>.enabled: false` filters one out, availability filters what remains, and quota cooldown reorders the ready chain (see below). Firecrawl leads both chains because its keyless tier works on a bare machine, no signup, no key. Parallel comes second in search: it is keyless too, it does not refuse VPN or proxy exits the way Firecrawl's keyless tier does, and on the keyless compare eval (2026-12-24, 24 queries) it scored MRR 0.94 against 0.90 for Firecrawl and Keenable. Keenable comes third in search and second in fetch, so a bare machine still has keyless fallbacks when Firecrawl's allowance runs out. You.com is the fourth keyless search engine: a smaller pool (100 searches a day per IP) for when the others run dry on a busy IP.
 
 Two facts follow from this table, and they answer most questions:
 
 - **Page fetch works with no setup.** The `local` engine needs nothing installed and is the default last resort. It only leaves the automatic chain when the user explicitly disables it.
-- **Web search works keyless on Firecrawl's free quota** (1,000 credits/month, no signup), with Keenable's keyless pool (1,000 requests/hour per IP) and You.com's keyless search (100 searches/day per IP) behind it. A configured `engine` choice takes precedence when set. The search chain does not include `local`, because `local` cannot search. If all three keyless engines are rate-limited, search needs at least one keyed engine or `agy` as a fallback. Fetch still has `local` as a floor.
+- **Web search works keyless on Firecrawl's free quota** (1,000 credits/month, no signup), with Parallel's keyless search (lower rate limits, shared per IP), Keenable's keyless pool (1,000 requests/hour per IP) and You.com's keyless search (100 searches/day per IP) behind it. A configured `engine` choice takes precedence when set. The search chain does not include `local`, because `local` cannot search. If all four keyless engines are rate-limited, search needs at least one keyed engine or `agy` as a fallback. Fetch still has `local` as a floor.
 
 X is a separate corpus, not a competing search engine, so it never replaces web search. `--source` chooses corpora, `--engine` chooses the tool.
 
 ## Zero setup
 
-modsearch runs with no config file at all: fetch has `local` as a floor, and search runs on Firecrawl's keyless free quota, then Keenable's, then You.com's. Search has no `local` fallback (`local` cannot search), so when all three keyless engines are rate-limited it needs a keyed engine or `agy`. It looks at what is on the machine and uses the best thing available. Only create a config when the user wants to change that.
+modsearch runs with no config file at all: fetch has `local` as a floor, and search runs on Firecrawl's keyless free quota, then Parallel's, then Keenable's, then You.com's. Search has no `local` fallback (`local` cannot search), so when all four keyless engines are rate-limited it needs a keyed engine or `agy`. It looks at what is on the machine and uses the best thing available. Only create a config when the user wants to change that.
 
 Antigravity CLI is the best free upgrade, because it synthesizes cited answers and covers both search and fetch with no key:
 
@@ -68,14 +68,14 @@ JSON has no comments, so here is every field:
 
 | Field | Type | Applies to | Meaning |
 | :-- | :-- | :-- | :-- |
-| `engine` | string | top level | Which engine searches. Empty means automatic (the best available here). One of `antigravity-cli`, `tavily`, `exa`, `firecrawl`, `keenable`, `youcom`. The aliases `agy`, `antigravity`, `grok`, `http`, `direct` are accepted and normalized to the canonical name. |
+| `engine` | string | top level | Which engine searches. Empty means automatic (the best available here). One of `antigravity-cli`, `tavily`, `exa`, `firecrawl`, `keenable`, `youcom`, `parallel`. The aliases `agy`, `antigravity`, `grok`, `http`, `direct` are accepted and normalized to the canonical name. |
 | `fetchEngine` | string | top level | Which engine reads a page first, apart from the search choice. Empty means it follows `engine` when that engine can read pages, and the built-in fetch order otherwise. One of `firecrawl`, `keenable`, `antigravity-cli`, `local`. Choosing `firecrawl` or `keenable` here in your own global config also counts as consent to its keyless fetch. |
 | `cooldown` | `"on"` / `"off"` | top level | Quota cooldown failover. On by default. Off reads and writes no state and routes exactly as before. |
 | `allowPrivateNetwork` | boolean | top level | Allow the local fetcher to reach private or reserved addresses, including other VPN ranges and hosts-file accelerators. Default `false`. DNS answers in `198.18.0.0/15` already pass as fake-IP placeholders without this switch. Literal URLs in that range stay blocked while it is off. This setting never authorizes cloud disclosure (Firecrawl or Keenable). Literal private and reserved targets always stay off the cloud. For DNS answers, the cloud engine withholds the URL only when every address is private or reserved after the fake-IP exemption. |
 | `engines` | object | top level | Per-engine settings, keyed by canonical engine name. |
 | `engines.<name>.enabled` | boolean | every engine | Whether automatic routing may use this engine. Missing means enabled. Set `false` to exclude it. Setting `true` removes the override and returns to the built-in default. An explicit `--engine` still forces that engine for one run. |
-| `engines.<name>.apiKey` | string | `tavily`, `exa`, `firecrawl`, `keenable` | One API key, or multiple keys separated by commas. Whitespace and empty comma items are ignored. Authentication, rate-limit, and quota failures rotate through the keys in order. Network, 5xx, and parsing failures go directly to the next engine. Also settable via `TAVILY_API_KEY` / `EXA_API_KEY` / `FIRECRAWL_API_KEY` / `KEENABLE_API_KEY`, which win over the file. |
-| `engines.<name>.baseURL` | string | `tavily`, `exa`, `firecrawl`, `keenable` | Endpoint base replacing the official host: a compatible third-party gateway, a proxy, a self-hosted deployment. Must be a full http(s) URL. Also settable via `TAVILY_BASE_URL` / `EXA_BASE_URL` / `FIRECRAWL_BASE_URL` / `KEENABLE_BASE_URL`. Empty unsets it. See the endpoint section below. |
+| `engines.<name>.apiKey` | string | `tavily`, `exa`, `firecrawl`, `keenable`, `parallel` | One API key, or multiple keys separated by commas. Whitespace and empty comma items are ignored. Authentication, rate-limit, and quota failures rotate through the keys in order. Network, 5xx, and parsing failures go directly to the next engine. Also settable via `TAVILY_API_KEY` / `EXA_API_KEY` / `FIRECRAWL_API_KEY` / `KEENABLE_API_KEY` / `PARALLEL_API_KEY`, which win over the file. |
+| `engines.<name>.baseURL` | string | `tavily`, `exa`, `firecrawl`, `keenable`, `parallel` | Endpoint base replacing the official host: a compatible third-party gateway, a proxy, a self-hosted deployment. Must be a full http(s) URL. Also settable via `TAVILY_BASE_URL` / `EXA_BASE_URL` / `FIRECRAWL_BASE_URL` / `KEENABLE_BASE_URL` / `PARALLEL_BASE_URL`. Empty unsets it. See the endpoint section below. |
 | `engines.firecrawl.keylessFetch`, `engines.keenable.keylessFetch` | boolean | `firecrawl`, `keenable` | Allow public-page fetch through that engine's cloud without a key. Default `true` (keyless fetch is on as installed). Set `false` to keep automatic page fetch off that engine's cloud. A configured key or an explicit choice of that engine in your own global config still enables it. |
 | `engines.<name>.bin` | string | `antigravity-cli`, `grok-cli` | Path to the engine's CLI binary. Defaults to `agy` and `grok` found on `PATH`. |
 | `engines.<name>.model` | string | `antigravity-cli` | Model the engine uses. Defaults to `gemini-3.8-flash-low`. |
@@ -187,9 +187,22 @@ Both roles run keyless out of the box. Fetch is where Firecrawl earns its lead: 
 
 Every Firecrawl fetch spends a credit and forces a fresh crawl. modsearch sends `maxAge: 0`, which disables Firecrawl's default multi-day cache, so a fetch can never return stale content. The trade is deliberate: a credit per fetch in exchange for currency, which is the point of the tool. If you would rather trade freshness for credits, Firecrawl is not the engine to reach for.
 
+### parallel (search, keyless, key optional)
+
+Works with no key and no signup, and sits second in the search order, right after Firecrawl. Each search calls the `web_search` tool on Parallel's MCP server, `https://mcp.parallel.ai/mcp`. Without a key the rate limits are lower and shared by everyone on your IP. A key from https://platform.parallel.ai is sent as a Bearer token for higher limits. Several keys separated by commas rotate like other engines.
+
+```bash
+modsearch config set parallel.apiKey <key>
+# or environment: export PARALLEL_API_KEY=<key>
+```
+
+`parallel.baseURL` (or `PARALLEL_BASE_URL`) replaces the endpoint base. There is no model setting. `--max-results` trims the returned list (default 10). modsearch never sends Parallel's optional `session_id` or `client_model`.
+
+Parallel searches only, so `-u` with `-e parallel` is an error. It returns ranked links with excerpts as the snippet (and a publish date when Parallel has one) but writes no synthesis, so its summary is mechanical, a warning says so, and the evidence is in `items`.
+
 ### keenable (search + fetch, keyless by default)
 
-Works with no key and no signup, and sits second in the search order and in the fetch order, right after Firecrawl. Keyless requests go to Keenable's public endpoint, which allows 1,000 requests an hour per IP (shared by everyone on that IP) and at most 10 a second. A free key from https://app.keenable.ai moves the calls to the keyed endpoint: no hourly cap, 100,000 requests a month per organization.
+Works with no key and no signup, and sits third in the search order, after Firecrawl and Parallel, and second in the fetch order, right after Firecrawl. Keyless requests go to Keenable's public endpoint, which allows 1,000 requests an hour per IP (shared by everyone on that IP) and at most 10 a second. A free key from https://app.keenable.ai moves the calls to the keyed endpoint: no hourly cap, 100,000 requests a month per organization.
 
 ```bash
 modsearch config set keenable.apiKey <key>
@@ -208,20 +221,20 @@ modsearch config set keenable.keylessFetch false   # keep automatic page fetch o
 
 ### youcom (search, keyless only)
 
-Works with no key and no signup, and sits third in the search order, after Firecrawl and Keenable. Requests go to `https://api.you.com/v1/agents/search`, which allows 100 searches a day per IP (shared by everyone on that IP). There is no `apiKey`, `baseURL`, or model setting, and no keyed upgrade. `--max-results` is capped at 50. Turn it off for automatic routing with `engines.youcom.enabled: false`, and `-e youcom` still forces it for one run.
+Works with no key and no signup, and sits fourth in the search order, after Firecrawl, Parallel, and Keenable. Requests go to `https://api.you.com/v1/agents/search`, which allows 100 searches a day per IP (shared by everyone on that IP). There is no `apiKey`, `baseURL`, or model setting, and no keyed upgrade. `--max-results` is capped at 50. Turn it off for automatic routing with `engines.youcom.enabled: false`, and `-e youcom` still forces it for one run.
 
 You.com searches only, so `-u` with `-e youcom` is an error. Like Keenable, it returns ranked links with snippets (and a publish date from You.com's `page_age` when it has one) but writes no synthesis, so its summary is mechanical, a warning says so, and the evidence is in `items`.
 
-### Third-party compatible endpoints (tavily, exa, firecrawl, keenable)
+### Third-party compatible endpoints (tavily, exa, firecrawl, keenable, parallel)
 
-The four HTTP engines can point at any endpoint that speaks the same API as the official one: a reseller gateway, a regional proxy, a self-hosted deployment. Set `baseURL` and the engine appends its documented path to it (`/search` for tavily and exa, `/v2/search` and `/v2/scrape` for firecrawl, `/v1/search` and `/v1/fetch` for keyed keenable, `/v1/search/public` and `/v1/fetch/public` for keyless keenable), so a base of `https://gw.example.com/tavily` posts to `https://gw.example.com/tavily/search`.
+These five HTTP engines can point at any endpoint that speaks the same API as the official one: a reseller gateway, a regional proxy, a self-hosted deployment. Set `baseURL` and the engine appends its documented path to it (`/search` for tavily and exa, `/v2/search` and `/v2/scrape` for firecrawl, `/v1/search` and `/v1/fetch` for keyed keenable, `/v1/search/public` and `/v1/fetch/public` for keyless keenable, `/mcp` for parallel), so a base of `https://gw.example.com/tavily` posts to `https://gw.example.com/tavily/search`.
 
-The official bases are built into the providers: `https://api.tavily.com`, `https://api.exa.ai`, `https://api.firecrawl.dev`, and `https://api.keenable.ai`. They are not copied into `config.json`. An absent or cleared `baseURL` means to use the built-in official base, which lets a later release correct that default without a stale file overriding it. The dsh settings card follows the same rule.
+The official bases are built into the providers: `https://api.tavily.com`, `https://api.exa.ai`, `https://api.firecrawl.dev`, `https://api.keenable.ai`, and `https://mcp.parallel.ai`. They are not copied into `config.json`. An absent or cleared `baseURL` means to use the built-in official base, which lets a later release correct that default without a stale file overriding it. The dsh settings card follows the same rule.
 
 ```bash
 modsearch config set tavily.baseURL https://gw.example.com/tavily
 modsearch config set tavily.baseURL ""        # back to the official endpoint
-# or per run: export TAVILY_BASE_URL=... / EXA_BASE_URL=... / FIRECRAWL_BASE_URL=... / KEENABLE_BASE_URL=...
+# or per run: export TAVILY_BASE_URL=... / EXA_BASE_URL=... / FIRECRAWL_BASE_URL=... / KEENABLE_BASE_URL=... / PARALLEL_BASE_URL=...
 ```
 
 The API key is sent to whatever host the base names. That is the point, and it is also the trust decision: only name a host you would hand that key to.
@@ -274,9 +287,10 @@ modsearch state clear               # forget every cooldown now
 
 - `firecrawl rejected the keyless request`: anonymous access is unavailable or rate-limited. Set a free Firecrawl key, wait for the daily allowance to recover, or use another engine. Search has no `local` fallback (`local` cannot search).
 - Quota errors from agy: the weekly free quota is spent. Add a keyed search engine, or wait for the reset named in the message. With cooldown on, agy is moved to the back on its own until it resets.
+- `parallel's keyless rate limit for this IP is used up`: the keyless limit shared by your IP is spent. The next search engine picks up the work. Set a Parallel key for higher limits.
 - `keenable's keyless pool for this IP is used up for the hour`: the shared keyless pool (1,000 requests/hour per IP) is spent. The next search engine picks up the work. Set a free Keenable key for 100,000 requests a month of your own.
 - `youcom's keyless allowance for this IP is used up for the day (100 searches)`: the shared keyless allowance is spent. The next search engine picks up the work, and You.com is not put on cooldown. There is no key to add, so wait for the next day or use another engine. Other failures read `youcom returned <status> <statusText>. <body>`.
-- `exa is out of credits` / `firecrawl is out of credits` / `keenable is out of credits`: the current budget is spent. Another search engine picks up the work, and cooldown moves the spent one to the back until it recovers.
+- `exa is out of credits` / `firecrawl is out of credits` / `keenable is out of credits` / `parallel is out of credits`: the current budget is spent. Another search engine picks up the work, and cooldown moves the spent one to the back until it recovers.
 - `Blocked private network target`: SSRF guard. If the user is behind a VPN, retry with `--allow-private-network`.
 - Wrong engine name in config: modsearch says so in `warnings` and uses a working engine anyway. Fix the name when the user wants that engine back.
 - Timeouts: retry once with `--timeout 300000` before reporting failure.

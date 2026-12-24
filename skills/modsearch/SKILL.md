@@ -72,7 +72,7 @@ Three jobs, each with its own engines:
 
 | Role | Engines (best first) | Notes |
 | :-- | :-- | :-- |
-| search the web | `firecrawl`, `keenable`, `youcom`, `antigravity-cli`, `tavily`, `exa` | Firecrawl works keyless with no signup (1,000 free credits/month), and so do Keenable (1,000 requests/hour, shared per IP) and You.com (100 searches/day, shared per IP). agy is free with a browser sign-in. Tavily, Exa, and a free Firecrawl or Keenable key add personal quotas. |
+| search the web | `firecrawl`, `parallel`, `keenable`, `youcom`, `antigravity-cli`, `tavily`, `exa` | Firecrawl works keyless with no signup (1,000 free credits/month), and so do Parallel (lower rate limits, shared per IP), Keenable (1,000 requests/hour, shared per IP) and You.com (100 searches/day, shared per IP). agy is free with a browser sign-in. Tavily, Exa, and a free Firecrawl or Keenable key add personal quotas. A Parallel key is optional and gives higher limits. |
 | fetch a page | `firecrawl`, `keenable`, `antigravity-cli`, `local` | Firecrawl runs a cloud browser and Keenable a cloud reader, both keyless by default (`firecrawl.keylessFetch false` and `keenable.keylessFetch false` opt out). `local` needs nothing and is the default floor. |
 | search X | `grok-cli` | Needs Grok Build with SuperGrok or X Premium. |
 
@@ -125,9 +125,9 @@ Fetch mode replaces `items` with `content` (the page as text or markdown) and `l
 
 Every error this CLI prints names its cause, and most already name the fix, so read the message first. When setup is the suspect, run `modsearch doctor` (spends no quota): it reports each engine's readiness per role and the config in effect, with a fix command for anything missing. `--json` gives a machine-readable report.
 
-- `Every engine for the web source failed`: read the attempt list. A bare install includes keyless Firecrawl, Keenable, and You.com, so this means runtime failures such as no network, timeout, or exhausted limits rather than missing setup.
+- `Every engine for the web source failed`: read the attempt list. A bare install includes keyless Firecrawl, Parallel, Keenable, and You.com, so this means runtime failures such as no network, timeout, or exhausted limits rather than missing setup.
 - `Every engine for the <source> source failed`: each engine's failure is listed, and `attempts` in a returned entry carries the same per-engine errors. Act on the first fixable one.
-- Quota exhausted (agy weekly quota, or `exa`/`firecrawl`/`keenable` out of credits, or Keenable's hourly or You.com's daily keyless allowance used up): not fatal when another search engine is set up, since search falls through on its own and cooldown moves the spent engine to the back. Otherwise relay the reset time from the message.
+- Quota exhausted (agy weekly quota, or `exa`/`firecrawl`/`keenable`/`parallel` out of credits, or Parallel's keyless rate limit, Keenable's hourly or You.com's daily keyless allowance used up): not fatal when another search engine is set up, since search falls through on its own and cooldown moves the spent engine to the back. Otherwise relay the reset time from the message.
 - Timeouts: retry once with `--timeout 300000`. If it still fails, report the exact error instead of answering from stale memory.
 
 ## References (read on demand)

@@ -23,7 +23,7 @@ Every engine for the web source failed.
   - firecrawl: ...
 ```
 
-Firecrawl、Keenable 和 You.com 都能走免注册端点搜索，所以裸安装也有可用引擎。现在看到这条信息，表示所有候选都在运行时失败。按尝试列表找真实原因，常见情况是网络不可用、超时、免注册每日额度耗尽、Keenable 免注册的每小时额度用完、You.com 免注册的每日额度用完，或已配置引擎的账号额度用完。
+Firecrawl、Parallel、Keenable 和 You.com 都能走免注册端点搜索，所以裸安装也有可用引擎。现在看到这条信息，表示所有候选都在运行时失败。按尝试列表找真实原因，常见情况是网络不可用、超时、免注册每日额度耗尽、Parallel 的免注册限额用完、Keenable 免注册的每小时额度用完、You.com 免注册的每日额度用完，或已配置引擎的账号额度用完。
 
 ```bash
 curl -fsSL https://antigravity.google/cli/install.sh | bash && agy   # 然后登录
@@ -32,6 +32,7 @@ modsearch config set tavily.apiKey <key>
 modsearch config set exa.apiKey <key>
 modsearch config set firecrawl.apiKey <key>
 modsearch config set keenable.apiKey <key>
+modsearch config set parallel.apiKey <key>
 ```
 
 云端引擎失败时，单页抓取（`-u`）仍会落到内置本地引擎。
@@ -40,12 +41,12 @@ modsearch config set keenable.apiKey <key>
 
 ```
 firecrawl request failed: fetch failed; cause: getaddrinfo EAI_AGAIN api.firecrawl.dev
-firecrawl does not allow keyless use from a proxy or VPN exit IP. Set a free key: modsearch config set firecrawl.apiKey <key>, or use keenable or youcom.
+firecrawl does not allow keyless use from a proxy or VPN exit IP. Set a free key: modsearch config set firecrawl.apiKey <key>, or use another engine (parallel or keenable for search, keenable for page fetch).
 ```
 
 modsearch 的每个引擎 API 调用和单页抓取都会读 `http_proxy` / `https_proxy` / `no_proxy`（大小写都认），不需要额外的 Node 参数。前提是代理变量在拉起 modsearch 的那个进程的环境里。由服务管理器（而不是登录 shell）启动的宿主常常缺这几个变量，这时尝试列表里会出现 `EAI_AGAIN`、`ENOTFOUND`、`ECONNREFUSED` 这类 DNS 或连接错误。把变量导出到宿主启动的地方，或写进它的服务配置。5.10.12 之前只有单页抓取认代理，搜索会在所有引擎上报一句光秃秃的 `fetch failed`。
 
-Firecrawl 会拒绝来自 VPN 或代理 IP 的免注册请求，等多久都没用：配一个免费的 Firecrawl key，或者让 Keenable 和 You.com 来答（它们本来就排在后面，什么都不用改）。
+Firecrawl 会拒绝来自 VPN 或代理 IP 的免注册请求，等多久都没用：配一个免费的 Firecrawl key，或者什么都不用改，让排在后面的引擎来答：搜索由 Parallel 和 Keenable（再往后是 You.com）回答，单页抓取由 Keenable 回答。
 
 ## 额度耗尽
 
@@ -56,7 +57,7 @@ Individual quota reached. Please upgrade your subscription ... Resets in 94h19m9
 agy 的免费额度是 Antigravity 桌面应用、CLI、SDK 共享的每周配额，并行子 agent 会加速消耗。三条出路：
 
 - 等报错里写的重置时间。
-- 加一个带 key 的搜索引擎（Tavily、Exa、Firecrawl 或 Keenable）。You.com 没有 key 可加。之后搜索自动落到它，你不用再做任何事。
+- 加一个带 key 的搜索引擎（Tavily、Exa、Firecrawl、Parallel 或 Keenable）。You.com 没有 key 可加。之后搜索自动落到它，你不用再做任何事。
 - 冷却开着时（默认），agy 会被记为耗尽并挪到链末尾直到重置，后续运行先走别家。见下文「某个引擎总被跳过」。
 
 ## agy 在你所在地区不可用
@@ -101,10 +102,35 @@ keenable is out of credits (HTTP 402). ...
 ## Firecrawl 免注册额度用完
 
 ```
-firecrawl's keyless allowance for this IP is used up. Resets in 23h48m52s. Set a free key: modsearch config set firecrawl.apiKey <key>, or use keenable or youcom.
+firecrawl's keyless allowance for this IP is used up. Resets in 23h48m52s. Set a free key: modsearch config set firecrawl.apiKey <key>, or use another engine (parallel or keenable for search, keenable for page fetch).
 ```
 
-不带 key 时，Firecrawl 给每个 IP 一份不大的每日额度，同一 IP 上的所有人共用。用完后 Firecrawl 会告诉还要等多久，冷却开着时 modsearch 会把 Firecrawl 挪到链末尾直到那时，之后的请求直接交给 Keenable，不用每次先被拒一遍。搜索和抓取都照常可用。想要独享额度，到 https://firecrawl.dev 领个免费 key。
+不带 key 时，Firecrawl 给每个 IP 一份不大的每日额度，同一 IP 上的所有人共用。用完后 Firecrawl 会告诉还要等多久，冷却开着时 modsearch 会把 Firecrawl 挪到链末尾直到那时，之后的请求直接交给下一个引擎（搜索是 Parallel，单页抓取是 Keenable），不用每次先被拒一遍。搜索和抓取都照常可用。想要独享额度，到 https://firecrawl.dev 领个免费 key。
+
+## Parallel 免注册限额用完
+
+```
+parallel's keyless rate limit for this IP is used up. Set a key for higher limits: modsearch config set parallel.apiKey <key> (https://platform.parallel.ai)
+parallel's keyless rate limit for this IP is used up. Resets in 30m0s. Set a key for higher limits: ...
+```
+
+不带 key 时，Parallel 按较低的限额提供搜索，同一 IP 上的所有人共用（办公室、VPN 出口、云主机都算）。链上的下一个搜索引擎会自动接手。第二种写法出现在 Parallel 要求等待一分钟或更久时，冷却开着的话，Parallel 会被挪到链末尾直到那时。想要更高限额，到 https://platform.parallel.ai 领个 key。
+
+```bash
+modsearch config set parallel.apiKey <key>
+# 或环境变量：export PARALLEL_API_KEY=<key>
+```
+
+## Parallel 的 key 和请求报错
+
+```
+parallel is out of credits (HTTP 402). ... Add credit at https://platform.parallel.ai, or search with another engine.
+parallel rejected the API key (401). Fix it: modsearch config set parallel.apiKey <key> (...)
+parallel refused the search: ...
+parallel returned <status> <statusText>. <body>
+```
+
+前两条只在配了 key 时出现。额度用完表示这个 key 背后的账户没有余额了：充值，或换其他引擎搜索。key 被拒（401、403 或 429）表示它错误、被吊销或被限流：换一个有效的。配了多个 key 时，这两种失败都会先轮换到下一个。`refused the search` 后面是 Parallel 服务端给出的原因，最后一行是其他 HTTP 失败。
 
 ## Keenable 免注册额度本小时用完
 
