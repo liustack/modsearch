@@ -621,11 +621,12 @@ const CARD_ENGINES = [
   'firecrawl',
   'keenable',
   'youcom',
+  'parallel',
   'grok-cli',
   'local',
 ];
 /** The HTTP engines: the only ones with a key and an endpoint to configure. */
-const KEYED_ENGINES = ['tavily', 'exa', 'firecrawl', 'keenable'];
+const KEYED_ENGINES = ['tavily', 'exa', 'firecrawl', 'keenable', 'parallel'];
 /**
  * Engines whose `model` setting a run actually reads. The others are shown
  * without the field rather than with one nothing is behind: the HTTP engines
@@ -657,6 +658,7 @@ const ENGINE_ENV_BINDINGS = {
   exa: { apiKey: 'EXA_API_KEY', baseURL: 'EXA_BASE_URL' },
   firecrawl: { apiKey: 'FIRECRAWL_API_KEY', baseURL: 'FIRECRAWL_BASE_URL' },
   keenable: { apiKey: 'KEENABLE_API_KEY', baseURL: 'KEENABLE_BASE_URL' },
+  parallel: { apiKey: 'PARALLEL_API_KEY', baseURL: 'PARALLEL_BASE_URL' },
 };
 
 /** The canonical engine a stored name means, or '' when it names none. */

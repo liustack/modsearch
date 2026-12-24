@@ -5,6 +5,7 @@ import { firecrawlProvider } from './firecrawl.ts';
 import { grokCliProvider } from './grok.ts';
 import { httpFetchProvider } from './httpFetch.ts';
 import { keenableProvider } from './keenable.ts';
+import { parallelProvider } from './parallel.ts';
 import { tavilyProvider } from './tavily.ts';
 import { youcomProvider } from './youcom.ts';
 
@@ -89,6 +90,7 @@ const ENGINES: Record<string, SearchEngine> = {
   firecrawl: firecrawlProvider,
   keenable: keenableProvider,
   youcom: youcomProvider,
+  parallel: parallelProvider,
   'grok-cli': grokCliProvider,
   grok: grokCliProvider,
   // The built-in direct fetcher, canonically `local`. `http` and `direct` stay
@@ -104,14 +106,15 @@ const ENGINES: Record<string, SearchEngine> = {
  */
 export const ROLE_PREFERENCE: Record<Role, string[]> = {
   // Firecrawl leads: its keyless allowance works on a bare machine with no
-  // signup, which is the product's zero-setup promise. Keenable is the second
-  // keyless engine, so a bare machine still has a fallback when Firecrawl's
-  // daily allowance runs out. You.com is the third, smallest keyless pool
-  // (100 a day per IP), there for when both run dry on a busy IP. agy
-  // synthesizes and cites but its weekly quota is small, so it backs the
-  // keyless engines up rather than fronting the chain. Tavily and Exa are
-  // keyed backups.
-  search: ['firecrawl', 'keenable', 'youcom', 'antigravity-cli', 'tavily', 'exa'],
+  // signup, which is the product's zero-setup promise. Parallel is second
+  // (#61): keyless, it scored best of the keyless engines on the compare eval
+  // (MRR 0.94 against 0.90 for Firecrawl and Keenable, 2026-12-24) and does not
+  // refuse VPN exits, so it catches what Firecrawl turns away. Keenable is the
+  // third keyless engine and You.com the fourth, smallest pool (100 a day per
+  // IP), there for when the others run dry on a busy IP. agy synthesizes and
+  // cites but its weekly quota is small, so it backs the keyless engines up
+  // rather than fronting the chain. Tavily and Exa are keyed backups.
+  search: ['firecrawl', 'parallel', 'keenable', 'youcom', 'antigravity-cli', 'tavily', 'exa'],
   // Firecrawl runs a cloud browser for JS-heavy pages, keyless by default
   // (opt out with firecrawl.keylessFetch false). Keenable is the second
   // keyless cloud reader on a separate hourly pool, there for when Firecrawl

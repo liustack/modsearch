@@ -291,6 +291,22 @@ function diagnoseEngine(
     };
   }
 
+  if (engine.name === 'parallel') {
+    const { count, source: keySource } = configuredApiKeys(
+      env.PARALLEL_API_KEY,
+      config.engines?.parallel?.apiKey,
+    );
+    return {
+      engine: engine.name,
+      enabled,
+      ready: true,
+      keySource,
+      reason: keySource
+        ? apiKeyPresentReason(count, keySource)
+        : 'keyless: works with no key and no signup, at lower rate limits shared by everyone on this IP. Set a key for higher limits.',
+    };
+  }
+
   if (engine.name === 'youcom') {
     return {
       engine: engine.name,

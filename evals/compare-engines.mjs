@@ -20,7 +20,7 @@ const OUT = join(evalsDir, 'results', new Date().toISOString().slice(0, 10), 'co
 mkdirSync(OUT, { recursive: true });
 const HOME = mkdtempSync(join(tmpdir(), 'modsearch-compare-'));
 const ENV = { ...process.env, HOME, MODSEARCH_PROJECT_CONFIG: 'off' };
-for (const k of ['FIRECRAWL_API_KEY', 'KEENABLE_API_KEY', 'TAVILY_API_KEY', 'EXA_API_KEY']) {
+for (const k of ['FIRECRAWL_API_KEY', 'KEENABLE_API_KEY', 'TAVILY_API_KEY', 'EXA_API_KEY', 'PARALLEL_API_KEY']) {
   delete ENV[k];
 }
 
@@ -70,7 +70,7 @@ const FETCH = [
   ['https://www.gov.cn/', /国务院|中国政府网/],
 ];
 
-const SEARCH_ENGINES = ['keenable', 'firecrawl', 'youcom'];
+const SEARCH_ENGINES = ['keenable', 'firecrawl', 'youcom', 'parallel'];
 const FETCH_ENGINES = ['keenable', 'firecrawl'];
 
 function cli(args) {

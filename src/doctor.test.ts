@@ -106,6 +106,19 @@ describe('doctor: search engines', () => {
     expect(youcom?.reason).toMatch(/keyless.*100 searches\/day/);
   });
 
+  it('reports parallel ready keyless, and names the key source once one is set', () => {
+    const bare = engine(runDoctor({ config: {}, env: BARE_ENV }), 'search', 'parallel');
+    expect(bare?.ready).toBe(true);
+    expect(bare?.keySource).toBeNull();
+    expect(bare?.reason).toMatch(/keyless/);
+    const keyed = engine(
+      runDoctor({ config: {}, env: { ...BARE_ENV, PARALLEL_API_KEY: 'par-key' } }),
+      'search',
+      'parallel',
+    );
+    expect(keyed?.keySource).toBe('env');
+  });
+
   it('keeps readiness separate from a user-disabled engine', () => {
     const report = runDoctor({
       config: {
@@ -113,6 +126,7 @@ describe('doctor: search engines', () => {
           firecrawl: { enabled: false },
           keenable: { enabled: false },
           youcom: { enabled: false },
+          parallel: { enabled: false },
         },
       },
       env: BARE_ENV,

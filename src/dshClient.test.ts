@@ -375,6 +375,7 @@ describe('a save carries only what the save is about', () => {
         firecrawl: true,
         keenable: true,
         youcom: true,
+        parallel: true,
         'grok-cli': true,
         local: true,
       },
@@ -702,6 +703,7 @@ describe('the automatic engine chain lists what this machine can actually search
       'firecrawl',
       'keenable',
       'youcom',
+      'parallel',
       'grok-cli X search only',
     ]);
     expect(view.texts.some((text) => /status is unavailable/i.test(text))).toBe(true);
@@ -954,6 +956,7 @@ describe('the preference list offers only engines a preference can mean', () => 
       'firecrawl',
       'keenable',
       'youcom',
+      'parallel',
       'grok-cli',
     ]);
   });

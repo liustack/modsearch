@@ -67,6 +67,7 @@ describe('engine chains per role', () => {
     const withKey = config({ engines: { tavily: { apiKey: 'k' } } });
     expect(names(planRole('search', withKey, undefined, WITH_AGY).chain)).toEqual([
       'firecrawl',
+      'parallel',
       'keenable',
       'youcom',
       'antigravity-cli',
@@ -78,6 +79,7 @@ describe('engine chains per role', () => {
     const withKeys = config({ engines: { tavily: { apiKey: 't' }, exa: { apiKey: 'e' } } });
     expect(names(planRole('search', withKeys, undefined, WITH_AGY).chain)).toEqual([
       'firecrawl',
+      'parallel',
       'keenable',
       'youcom',
       'antigravity-cli',
@@ -92,6 +94,7 @@ describe('engine chains per role', () => {
     });
     expect(names(planRole('search', keyed, undefined, WITH_AGY).chain)).toEqual([
       'firecrawl',
+      'parallel',
       'keenable',
       'youcom',
       'antigravity-cli',
@@ -118,10 +121,11 @@ describe('engine chains per role', () => {
 
   it('searches through the keyless engines on a bare machine', () => {
     // Zero config, nothing installed: search still works, because Firecrawl,
-    // Keenable, and You.com all accept unauthenticated calls against a free
-    // keyless allowance (no signup), and each backs up the one before.
+    // Keenable, You.com, and Parallel all accept unauthenticated calls against
+    // a free keyless allowance (no signup), and each backs up the one before.
     expect(names(planRole('search', config(), undefined, BARE).chain)).toEqual([
       'firecrawl',
+      'parallel',
       'keenable',
       'youcom',
     ]);
@@ -130,6 +134,7 @@ describe('engine chains per role', () => {
   it('leaves a disabled ready engine out of the automatic chain', () => {
     const disabled = config({ engines: { firecrawl: { enabled: false } } });
     expect(names(planRole('search', disabled, undefined, WITH_AGY).chain)).toEqual([
+      'parallel',
       'keenable',
       'youcom',
       'antigravity-cli',
@@ -142,6 +147,7 @@ describe('engine chains per role', () => {
         firecrawl: { enabled: false },
         keenable: { enabled: false },
         youcom: { enabled: false },
+        parallel: { enabled: false },
         tavily: { apiKey: ', ,' },
         exa: { apiKey: ',,' },
       },
@@ -375,8 +381,12 @@ describe('fetch follows the chosen engine without being configured', () => {
     expect(fetch.notes).toEqual([]);
     // Search keeps its own choice and ignores fetchEngine.
     const search = planRole('search', own, undefined, { ...BARE, TAVILY_API_KEY: 'k' });
-    expect(names(search.chain)[0]).toBe('tavily');
-    expect(names(search.chain).indexOf('keenable')).toBe(2);
+    expect(names(search.chain).slice(0, 4)).toEqual([
+      'tavily',
+      'firecrawl',
+      'parallel',
+      'keenable',
+    ]);
   });
 
   it('fetchEngine wins over a search engine that can also fetch', () => {
@@ -453,6 +463,7 @@ describe('cooldown reorders the chain without changing the base order', () => {
     );
     expect(names(chain)).toEqual([
       'firecrawl',
+      'parallel',
       'keenable',
       'youcom',
       'antigravity-cli',
@@ -473,6 +484,7 @@ describe('cooldown reorders the chain without changing the base order', () => {
     const partlyCooling = cooling({ 'tavily::key:0': FUTURE });
     expect(names(planRole('search', multiKey, undefined, WITH_AGY, partlyCooling).chain)).toEqual([
       'firecrawl',
+      'parallel',
       'keenable',
       'youcom',
       'antigravity-cli',
@@ -484,6 +496,7 @@ describe('cooldown reorders the chain without changing the base order', () => {
     const { chain, notes } = planRole('search', multiKey, undefined, WITH_AGY, fullyCooling);
     expect(names(chain)).toEqual([
       'firecrawl',
+      'parallel',
       'keenable',
       'youcom',
       'antigravity-cli',
@@ -501,11 +514,13 @@ describe('cooldown reorders the chain without changing the base order', () => {
       firecrawl: FUTURE,
       keenable: FUTURE,
       youcom: FUTURE,
+      parallel: FUTURE,
     });
     const { chain } = planRole('search', keyed, undefined, WITH_AGY, cd);
     // All cooling means the base order is unchanged, and nothing is dropped.
     expect(names(chain)).toEqual([
       'firecrawl',
+      'parallel',
       'keenable',
       'youcom',
       'antigravity-cli',
@@ -548,6 +563,7 @@ describe('cooldown reorders the chain without changing the base order', () => {
     );
     expect(names(chain)).toEqual([
       'firecrawl',
+      'parallel',
       'keenable',
       'youcom',
       'antigravity-cli',
