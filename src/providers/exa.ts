@@ -78,10 +78,11 @@ export async function executeExaSearch(options: EngineRequest): Promise<EngineOu
         `exa returned ${response.status} ${response.statusText}.${detail ? ` ${detail}` : ''}`,
       );
     }
-    // A spent balance is a quota error, not a broken key: judge by the response
-    // text first, since Exa can return it under several status codes. The
-    // cooldown layer reads this wording to recognize the quota class.
-    if (isQuotaFailureMessage(detail)) {
+    // A spent balance is a quota error, not a broken key. Exa sends it as 402
+    // (tag NO_MORE_CREDITS) and sometimes under other codes, so the response
+    // text counts too. The cooldown layer reads this wording to recognize the
+    // quota class.
+    if (response.status === 402 || isQuotaFailureMessage(detail)) {
       throw new ApiKeyFailureError(
         `exa is out of credits: ${detail || `HTTP ${response.status}`}. Add credit at https://exa.ai, or search with another engine.`,
       );

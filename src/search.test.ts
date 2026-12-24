@@ -217,6 +217,45 @@ describe('per-engine API key rotation', () => {
     },
   );
 
+  it('rotates past an Exa key whose account has run out of credits (HTTP 402)', async () => {
+    // Exa's real body for a spent balance, from issue #59.
+    const body =
+      '{"requestId":"dc8eecc2d4c28db96d945ce65806e48a","error":"You have exceeded your credits limit. Please top up to keep using Exa at dashboard.exa.ai","tag":"NO_MORE_CREDITS"}';
+    const sentKeys: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init: RequestInit) => {
+        sentKeys.push((init.headers as Record<string, string>)['x-api-key']);
+        if (sentKeys.length === 1) {
+          return {
+            ok: false,
+            status: 402,
+            statusText: 'Payment Required',
+            text: async () => body,
+          } as Response;
+        }
+        return {
+          ok: true,
+          status: 200,
+          statusText: 'OK',
+          json: async () => ({ results: [] }),
+          text: async () => '{}',
+        } as Response;
+      }),
+    );
+
+    const result = await runSearch({
+      query: 'q',
+      engine: 'exa',
+      config: { engines: { exa: { apiKey: 'spent-key,working-key' } } },
+      env: BARE_ENV,
+      timeoutMs: 20_000,
+    });
+
+    expect(sentKeys).toEqual(['spent-key', 'working-key']);
+    expect(result.results[0].warnings.join(' ')).toContain('Rotated to exa API key 2');
+  });
+
   it('does not try another key after a network failure', async () => {
     const fetchMock = vi.fn(async () => {
       throw new Error('network unavailable');

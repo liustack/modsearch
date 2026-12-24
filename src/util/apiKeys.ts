@@ -27,6 +27,7 @@ const QUOTA_FAILURE_PATTERNS = [
   /\b(?:out of|insufficient|not enough)\s+(?:account\s+)?(?:balance|credits?)\b/i,
   /\b(?:balance|credits?)\s+(?:is\s+)?(?:insufficient|exhausted|depleted|empty|too low|used up)\b/i,
   /\b(?:credit|usage)\s+(?:limit|cap)\s+(?:reached|exceeded)\b/i,
+  /\b(?:exceeded|reached)\s+(?:your|the)\s+(?:credits?|usage)\s+(?:limit|cap)\b/i,
 ];
 
 /** Whether foreign response text specifically describes an exhausted quota. */
