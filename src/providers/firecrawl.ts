@@ -122,7 +122,7 @@ function ensureOk(
       // is. Waiting does not help there, so say what does.
       if (/VPN or proxy/i.test(detail)) {
         throw new Error(
-          `firecrawl does not allow keyless use from a proxy or VPN exit IP. Set a free key: modsearch config set firecrawl.apiKey <key>, or use keenable or youcom. (${detail})`,
+          `firecrawl does not allow keyless use from a proxy or VPN exit IP. Set a free key: modsearch config set firecrawl.apiKey <key>, or use another engine (parallel or keenable for search, keenable for page fetch). (${detail})`,
         );
       }
       throw new Error(
@@ -143,7 +143,7 @@ function ensureOk(
     const wait = keylessWait(text, response);
     if (wait !== null) {
       throw new Error(
-        `firecrawl's keyless allowance for this IP is used up. ${resetClause(wait)}. Set a free key: modsearch config set firecrawl.apiKey <key>, or use keenable or youcom.`,
+        `firecrawl's keyless allowance for this IP is used up. ${resetClause(wait)}. Set a free key: modsearch config set firecrawl.apiKey <key>, or use another engine (parallel or keenable for search, keenable for page fetch).`,
       );
     }
   }

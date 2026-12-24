@@ -680,7 +680,7 @@ describe('firecrawl error classification', () => {
       settings: {},
     });
     await expect(request).rejects.toThrow(
-      /firecrawl does not allow keyless use from a proxy or VPN exit IP\. Set a free key: modsearch config set firecrawl\.apiKey <key>, or use keenable or youcom\./,
+      /firecrawl does not allow keyless use from a proxy or VPN exit IP\. Set a free key: modsearch config set firecrawl\.apiKey <key>, or use another engine \(parallel or keenable for search, keenable for page fetch\)\./,
     );
   });
 });
@@ -700,7 +700,7 @@ describe('a spent keyless allowance', () => {
       settings: {},
     }).catch((caught: unknown) => caught);
     expect((error as Error).message).toMatch(
-      /keyless allowance for this IP is used up\. Resets in 23h48m52s\. Set a free key: modsearch config set firecrawl\.apiKey <key>, or use keenable or youcom\./,
+      /keyless allowance for this IP is used up\. Resets in 23h48m52s\. Set a free key: modsearch config set firecrawl\.apiKey <key>, or use another engine \(parallel or keenable for search, keenable for page fetch\)\./,
     );
     expect(classifyQuota(error, now)?.getTime()).toBe(now.getTime() + 85732 * 1000);
   });
