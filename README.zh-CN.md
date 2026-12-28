@@ -16,7 +16,8 @@
   <a href="skills/modsearch/references/configure.zh-CN.md">配置</a> ·
   <a href="skills/modsearch/references/output-schema.zh-CN.md">输出契约</a> ·
   <a href="docs/security.zh-CN.md">安全</a> ·
-  <a href="https://github.com/liustack/modlens">ModLens（视觉）</a>
+  <a href="https://github.com/liustack/modlens">ModLens（视觉）</a> ·
+  <a href="https://github.com/liustack/mywhale"><b>🐋 MyWhale（把心里的事交给 DeepSeek 办到底）</b></a>
 </p>
 
 <p align="center">
@@ -34,6 +35,14 @@
 </p>
 
 DeepSeek 和 GLM 等模型没有联网能力或联网能力羸弱。ModSearch 通过外挂方式大幅增强模型联网搜索、X 搜索、单页抓取能力。装完即用：默认引擎是 Firecrawl 的免注册通道，[每月 1,000 免费 credits](https://www.firecrawl.dev/blog/firecrawl-keyless-launch)，不用注册账号，不用 API key，不用绑卡。
+
+## 🐋 作者新作：MyWhale
+
+[![MyWhale：目标驱动的个人 agent](https://raw.githubusercontent.com/liustack/mywhale/main/brand/mywhale-banner.png)](https://github.com/liustack/mywhale)
+
+ModSearch 让 DeepSeek 能联网，**[MyWhale](https://github.com/liustack/mywhale) 让它替你把心里挂着的事办到底。** 发 1.4，三月底去东京，每个月账对得上：聊天框答完一个问题，这件事还是你自己挂着。MyWhale 是一个 Mac 应用，每头鲸鱼守一个目标。你只是说话，它记下目标、记住来龙去脉，该做的自己做，该问的才来问你。跑在 DeepSeek Harness 上，用你自己的 DeepSeek 账号。
+
+还在开发中。到[仓库](https://github.com/liustack/mywhale)点 Watch，选 Custom，勾上 Releases，出版本时 GitHub 会通知你。
 
 ## 交流
 
